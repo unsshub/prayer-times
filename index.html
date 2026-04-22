@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مواقيت الصلاة</title>
+<link rel="icon" href="https://cdn.jsdelivr.net/npm/twemoji@14.0.2/assets/72x72/1f54c.png">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --gold: #c9a84c;
+    --gold-light: #f0d080;
+    --gold-dark: #8a6a1e;
+    --deep: #0d1b2a;
+    --panel: rgba(255,255,255,0.04);
+    --panel-border: rgba(201,168,76,0.18);
+    --text: #f5ead0;
+    --text-muted: rgba(245,234,208,0.55);
+    --green: #4caf82;
+    --radius: 16px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Cairo', sans-serif;
+    background: var(--deep);
+    color: var(--text);
+    min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 70% 40% at 50% 0%, rgba(201,168,76,0.08) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 60% at 80% 80%, rgba(17,34,51,0.8) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 32px 16px 60px;
+  }
+
+  /* Header */
+  .header { text-align: center; margin-bottom: 32px; }
+  .header-icon { font-size: 52px; margin-bottom: 8px; line-height: 1; }
+  .header h1 {
+    font-family: 'Amiri', serif;
+    font-size: 38px;
+    color: var(--gold);
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+  }
+  .header .date-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 8px;
+    font-weight: 300;
+  }
+  .header .hijri-label {
+    font-family: 'Amiri', serif;
+    font-size: 15px;
+    color: rgba(201,168,76,0.7);
+    margin-top: 4px;
+  }
+
+  /* City input */
+  .city-form { display: flex; gap: 10px; margin-bottom: 16px; }
+  .city-form input {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    color: var(--text);
+    font-family: 'Cairo', sans-serif;
+    font-size: 14px;
+    padding: 11px 16px;
+    outline: none;
+    transition: border-color 0.2s;
+    text-align: right;
+  }
+  .city-form input::placeholder { color: var(--text-muted); }
+  .city-form input:focus { border-color: var(--gold); }
+  .city-form button {
+    background: var(--gold);
+    border: none;
+    border-radius: 12px;
+    color: var(--deep);
+    font-family: 'Cairo', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 11px 20px;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .city-form button:hover { background: var(--gold-light); }
+  .city-form button:active { transform: scale(0.97); }
+
+  /* Method selector */
+  .method-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .method-row select {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'Cairo', sans-serif;
+    font-size: 12px;
+    padding: 7px 12px;
+    outline: none;
+    cursor: pointer;
+    text-align: right;
+  }
+  .method-row select option { background: #1a2f44; }
+
+  /* Notification banner */
+  .notif-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 11px 16px;
+    margin-bottom: 24px;
+    font-size: 13px;
+    gap: 10px;
+  }
+  .notif-bar .notif-text { color: var(--text-muted); flex: 1; }
+  .notif-bar .notif-text strong { color: var(--text); font-weight: 600; }
+  .notif-btn {
+    background: transparent;
+    border: 1px solid var(--gold);
+    border-radius: 8px;
+    color: var(--gold);
+    font-family: 'Cairo', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 14px;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+    white-space: nowrap;
+  }
+  .notif-btn:hover { background: var(--gold); color: var(--deep); }
+  .notif-btn.granted { border-color: var(--green); color: var(--green); cursor: default; }
+  .notif-btn.denied { border-color: #f09595; color: #f09595; cursor: not-allowed; }
+
+  /* Next prayer countdown */
+  .next-card {
+    background: linear-gradient(135deg, rgba(201,168,76,0.12) 0%, rgba(201,168,76,0.04) 100%);
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: var(--radius);
+    padding: 22px 22px;
+    margin-bottom: 18px;
+    text-align: center;
+  }
+  .next-label { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; font-weight: 300; }
+  .next-name { font-family: 'Amiri', serif; font-size: 28px; color: var(--gold); margin-bottom: 10px; }
+  .next-time-display { font-size: 14px; color: var(--text-muted); margin-bottom: 6px; }
+  .next-countdown {
+    font-size: 34px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    direction: ltr;
+    display: inline-block;
+  }
+  .next-countdown .unit { font-size: 13px; font-weight: 300; color: var(--text-muted); margin: 0 3px; }
+
+  /* Prayer cards */
+  .prayers-grid { display: flex; flex-direction: column; gap: 10px; }
+
+  .prayer-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 14px 18px;
+    transition: border-color 0.3s, background 0.3s, opacity 0.3s;
+  }
+  .prayer-card.active {
+    background: rgba(201,168,76,0.09);
+    border-color: rgba(201,168,76,0.45);
+  }
+  .prayer-card.passed { opacity: 0.4; }
+
+  .prayer-icon { font-size: 20px; margin-left: 14px; flex-shrink: 0; }
+  .prayer-info { flex: 1; }
+  .prayer-info .p-name {
+    font-family: 'Amiri', serif;
+    font-size: 19px;
+    color: var(--text);
+    line-height: 1.2;
+  }
+  .prayer-info .p-name-latin { font-size: 11px; color: var(--text-muted); font-weight: 300; }
+  .prayer-time {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+    direction: ltr;
+    display: inline-block;
+  }
+  .prayer-badge {
+    background: var(--gold);
+    color: var(--deep);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 20px;
+    margin-right: 10px;
+    flex-shrink: 0;
+  }
+
+  /* Status / empty */
+  .status-msg { text-align: center; padding: 40px 0; color: var(--text-muted); font-size: 14px; }
+  .status-msg .icon { font-size: 42px; margin-bottom: 10px; }
+
+  /* Error */
+  .error-msg {
+    background: rgba(224,75,75,0.08);
+    border: 1px solid rgba(224,75,75,0.25);
+    border-radius: 12px;
+    padding: 12px 16px;
+    color: #f09595;
+    font-size: 13px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+
+  /* Loader */
+  .loader { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 30px; color: var(--text-muted); font-size: 13px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); animation: pulse 1.2s infinite ease-in-out; }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes pulse { 0%,100%{opacity:0.2;transform:scale(0.8)} 50%{opacity:1;transform:scale(1)} }
+
+  /* Footer */
+  .footer { text-align: center; margin-top: 36px; font-size: 11px; color: var(--text-muted); line-height: 1.8; }
+  .footer a { color: var(--gold); text-decoration: none; }
+  .footer a:hover { text-decoration: underline; }
+
+  /* Azan played toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: rgba(13,27,42,0.95);
+    border: 1px solid rgba(201,168,76,0.4);
+    border-radius: 14px;
+    padding: 12px 22px;
+    font-size: 14px;
+    color: var(--gold);
+    font-family: 'Amiri', serif;
+    font-size: 16px;
+    white-space: nowrap;
+    transition: transform 0.35s cubic-bezier(.34,1.56,.64,1);
+    z-index: 999;
+    pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <div class="header">
+    <div class="header-icon">🕌</div>
+    <h1>مواقيت الصلاة</h1>
+    <div class="date-label" id="dateLabel"></div>
+    <div class="hijri-label" id="hijriLabel"></div>
+  </div>
+
+  <div class="city-form">
+    <input
+      type="text"
+      id="cityInput"
+      placeholder="أدخل اسم المدينة... (فاس، الرياض، القاهرة)"
+      autocomplete="off"
+    />
+    <button onclick="fetchPrayers()">بحث</button>
+  </div>
+
+  <div class="method-row">
+    <label for="methodSelect">طريقة الحساب:</label>
+    <select id="methodSelect" onchange="if(currentCity) fetchPrayers()">
+      <option value="2">ISNA — أمريكا الشمالية</option>
+      <option value="3">MWL — رابطة العالم الإسلامي</option>
+      <option value="4">أم القرى — مكة المكرمة</option>
+      <option value="5">مصلحة الأفلاك المصرية</option>
+      <option value="7" selected>UOIF — فرنسا والمغرب</option>
+      <option value="12">دار الفتوى — قطر</option>
+      <option value="16">حكومة دولة الكويت</option>
+    </select>
+  </div>
+
+  <div class="notif-bar">
+    <div class="notif-text">
+      <strong>إشعارات الصلاة</strong> — تنبيه عند حلول كل أذان
+    </div>
+    <button class="notif-btn" id="notifBtn" onclick="requestNotif()">تفعيل</button>
+  </div>
+
+  <div id="errorBox"></div>
+  <div id="nextCard"></div>
+
+  <div id="prayersContainer">
+    <div class="status-msg">
+      <div class="icon">🕋</div>
+      ابحث عن مدينتك لعرض أوقات الصلاة
+    </div>
+  </div>
+
+  <div class="footer">
+    البيانات من <a href="https://aladhan.com" target="_blank">AlAdhan API</a> ·
+    يعمل بدون إنترنت بعد أول تحميل<br>
+    <a href="https://github.com" target="_blank">GitHub Pages</a> — مفتوح المصدر
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PRAYERS = [
+  { key: 'Fajr',    ar: 'الفجر',   latin: 'Fajr',    icon: '🌙' },
+  { key: 'Sunrise', ar: 'الشروق',  latin: 'Sunrise', icon: '🌅' },
+  { key: 'Dhuhr',   ar: 'الظهر',   latin: 'Dhuhr',   icon: '☀️' },
+  { key: 'Asr',     ar: 'العصر',   latin: 'Asr',     icon: '🌤️' },
+  { key: 'Maghrib', ar: 'المغرب',  latin: 'Maghrib', icon: '🌆' },
+  { key: 'Isha',    ar: 'العشاء',  latin: 'Isha',    icon: '🌃' },
+];
+
+const NOTIFIABLE = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+
+let prayerTimes = {};
+let countdownInterval = null;
+let notifGranted = Notification.permission === 'granted';
+let scheduledNotifs = [];
+let currentCity = '';
+let toastTimeout = null;
+
+/* ── Notification helpers ── */
+function updateNotifBtn() {
+  const btn = document.getElementById('notifBtn');
+  const p = Notification.permission;
+  if (p === 'granted') {
+    btn.textContent = '✓ مفعّل';
+    btn.classList.add('granted');
+    notifGranted = true;
+  } else if (p === 'denied') {
+    btn.textContent = 'محظور';
+    btn.classList.add('denied');
+    notifGranted = false;
+  }
+}
+
+function requestNotif() {
+  if (Notification.permission === 'default') {
+    Notification.requestPermission().then(p => {
+      updateNotifBtn();
+      if (p === 'granted' && Object.keys(prayerTimes).length) scheduleNotifications();
+    });
+  }
+}
+
+function scheduleNotifications() {
+  scheduledNotifs.forEach(t => clearTimeout(t));
+  scheduledNotifs = [];
+  if (Notification.permission !== 'granted') return;
+  const now = Date.now();
+  PRAYERS.filter(p => NOTIFIABLE.includes(p.key)).forEach(p => {
+    const t = prayerTimes[p.key];
+    if (!t) return;
+    const diff = t.getTime() - now;
+    if (diff > 0 && diff < 86400000) {
+      const id = setTimeout(() => {
+        new Notification('🕌 حان وقت صلاة ' + p.ar, {
+          body: 'الوقت: ' + formatTime(t) + (currentCity ? ' — ' + currentCity : ''),
+          icon: 'https://cdn.jsdelivr.net/npm/twemoji@14.0.2/assets/72x72/1f54c.png',
+          tag: p.key,
+          requireInteraction: false,
+        });
+        showToast('حان وقت صلاة ' + p.ar + ' 🕌');
+        renderPrayers(); // refresh highlight
+      }, diff);
+      scheduledNotifs.push(id);
+    }
+  });
+}
+
+/* ── Toast ── */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+/* ── Time helpers ── */
+function parseTime(str) {
+  const clean = str.split(' ')[0];
+  const [h, m] = clean.split(':').map(Number);
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  return d;
+}
+
+function formatTime(d) {
+  let h = d.getHours(), m = d.getMinutes();
+  const ampm = h >= 12 ? 'م' : 'ص';
+  h = h % 12 || 12;
+  return h + ':' + String(m).padStart(2, '0') + ' ' + ampm;
+}
+
+/* ── Date labels ── */
+function setDateLabel() {
+  const d = new Date();
+  const opts = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+  document.getElementById('dateLabel').textContent = d.toLocaleDateString('ar-MA', opts);
+}
+
+async function setHijriLabel() {
+  try {
+    const d = new Date();
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yy = d.getFullYear();
+    const r = await fetch(`https://api.aladhan.com/v1/gToH/${dd}-${mm}-${yy}`);
+    const j = await r.json();
+    if (j.code === 200) {
+      const h = j.data.hijri;
+      document.getElementById('hijriLabel').textContent =
+        h.day + ' ' + h.month.ar + ' ' + h.year + ' هـ';
+    }
+  } catch (_) {}
+}
+
+/* ── Fetch prayers ── */
+async function fetchPrayers() {
+  const city = document.getElementById('cityInput').value.trim();
+  if (!city) return;
+  currentCity = city;
+  const method = document.getElementById('methodSelect').value;
+
+  document.getElementById('errorBox').innerHTML = '';
+  document.getElementById('nextCard').innerHTML = '';
+  document.getElementById('prayersContainer').innerHTML =
+    '<div class="loader"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+  clearInterval(countdownInterval);
+
+  try {
+    const d = new Date();
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yy = d.getFullYear();
+    const url =
+      `https://api.aladhan.com/v1/timingsByCity/${dd}-${mm}-${yy}` +
+      `?city=${encodeURIComponent(city)}&country=&method=${method}`;
+    const res = await fetch(url);
+    const json = await res.json();
+    if (json.code !== 200) throw new Error(json.status || 'خطأ في البيانات');
+
+    const timings = json.data.timings;
+    prayerTimes = {};
+    PRAYERS.forEach(p => {
+      if (timings[p.key]) prayerTimes[p.key] = parseTime(timings[p.key]);
+    });
+
+    // Save city to localStorage for next visit
+    try { localStorage.setItem('prayerCity', city); localStorage.setItem('prayerMethod', method); } catch (_) {}
+
+    renderPrayers();
+    if (notifGranted) scheduleNotifications();
+  } catch (e) {
+    document.getElementById('prayersContainer').innerHTML = '';
+    const msg = e.message === 'Failed to fetch'
+      ? 'تعذّر الاتصال — تأكد من اتصالك بالإنترنت'
+      : (e.message || 'لم يتم العثور على المدينة، جرّب اسماً آخر');
+    document.getElementById('errorBox').innerHTML = `<div class="error-msg">⚠️ ${msg}</div>`;
+  }
+}
+
+/* ── Next prayer ── */
+function getNextPrayer() {
+  const now = Date.now();
+  for (const p of PRAYERS.filter(x => NOTIFIABLE.includes(x.key))) {
+    const t = prayerTimes[p.key];
+    if (t && t.getTime() > now) return { prayer: p, time: t };
+  }
+  return null;
+}
+
+/* ── Countdown render ── */
+function renderCountdown() {
+  const next = getNextPrayer();
+  const box = document.getElementById('nextCard');
+  if (!next) { box.innerHTML = ''; return; }
+
+  const diff = next.time.getTime() - Date.now();
+  if (diff <= 0) { renderPrayers(); return; }
+
+  const h = Math.floor(diff / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  const s = Math.floor((diff % 60000) / 1000);
+
+  const pad = n => String(n).padStart(2, '0');
+
+  box.innerHTML = `
+    <div class="next-card">
+      <div class="next-label">الصلاة القادمة</div>
+      <div class="next-name">${next.prayer.ar}</div>
+      <div class="next-time-display">الوقت: ${formatTime(next.time)}</div>
+      <div class="next-countdown">
+        ${pad(h)}<span class="unit">س</span>
+        :
+        ${pad(m)}<span class="unit">د</span>
+        :
+        ${pad(s)}<span class="unit">ث</span>
+      </div>
+    </div>`;
+}
+
+/* ── Prayers list render ── */
+function renderPrayers() {
+  const now = Date.now();
+  const nextPrayer = getNextPrayer();
+  const html = PRAYERS.map(p => {
+    const t = prayerTimes[p.key];
+    if (!t) return '';
+    const isPassed = t.getTime() < now;
+    const isNext = nextPrayer && nextPrayer.prayer.key === p.key;
+    let cls = 'prayer-card';
+    if (isNext) cls += ' active';
+    else if (isPassed) cls += ' passed';
+    return `
+      <div class="${cls}">
+        <div class="prayer-icon">${p.icon}</div>
+        <div class="prayer-info">
+          <div class="p-name">${p.ar}</div>
+          <div class="p-name-latin">${p.latin}</div>
+        </div>
+        ${isNext ? '<div class="prayer-badge">التالية</div>' : ''}
+        <div class="prayer-time">${formatTime(t)}</div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('prayersContainer').innerHTML =
+    `<div class="prayers-grid">${html}</div>`;
+
+  renderCountdown();
+  clearInterval(countdownInterval);
+  countdownInterval = setInterval(renderCountdown, 1000);
+}
+
+/* ── Init ── */
+setDateLabel();
+setHijriLabel();
+updateNotifBtn();
+
+// Restore last city from localStorage
+try {
+  const saved = localStorage.getItem('prayerCity');
+  const savedMethod = localStorage.getItem('prayerMethod');
+  if (savedMethod) document.getElementById('methodSelect').value = savedMethod;
+  if (saved) {
+    document.getElementById('cityInput').value = saved;
+    fetchPrayers();
+  } else {
+    document.getElementById('cityInput').value = 'Fes';
+    fetchPrayers();
+  }
+} catch (_) {
+  document.getElementById('cityInput').value = 'Fes';
+  fetchPrayers();
+}
+
+// Enter key support
+document.getElementById('cityInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') fetchPrayers();
+});
+
+// Refresh at midnight
+const now = new Date();
+const msToMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now;
+setTimeout(() => {
+  setDateLabel();
+  setHijriLabel();
+  if (currentCity) fetchPrayers();
+}, msToMidnight);
+</script>
+</body>
+</html>
