@@ -307,11 +307,11 @@
   <div class="method-row">
     <label for="methodSelect">طريقة الحساب:</label>
     <select id="methodSelect" onchange="if(currentCity) fetchPrayers()">
-      <option value="2">ISNA — أمريكا الشمالية</option>
+      <option value="21" selected>وزارة الأوقاف المغربية 🇲🇦</option>
       <option value="3">MWL — رابطة العالم الإسلامي</option>
       <option value="4">أم القرى — مكة المكرمة</option>
       <option value="5">مصلحة الأفلاك المصرية</option>
-      <option value="7" selected>UOIF — فرنسا والمغرب</option>
+      <option value="2">ISNA — أمريكا الشمالية</option>
       <option value="12">دار الفتوى — قطر</option>
       <option value="16">حكومة دولة الكويت</option>
     </select>
@@ -587,6 +587,7 @@ try {
   const saved = localStorage.getItem('prayerCity');
   const savedMethod = localStorage.getItem('prayerMethod');
   if (savedMethod) document.getElementById('methodSelect').value = savedMethod;
+  else document.getElementById('methodSelect').value = '21';
   if (saved) {
     document.getElementById('cityInput').value = saved;
     fetchPrayers();
